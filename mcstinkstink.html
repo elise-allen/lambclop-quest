@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>lamb clop the stinky mcstinkstink</title>
+
+<style>
+:root{
+  --sky1:#78c6ff;
+  --sky2:#3aa0ff;
+  --panel:#121224;
+  --border:#2a3a7a;
+  --text:#ffffff;
+}
+
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  color:var(--text);
+  font-family: "Comic Sans MS", "Comic Sans", system-ui;
+  overflow:hidden;
+  background: linear-gradient(180deg, var(--sky1), var(--sky2));
+}
+
+/* ===== Pixel-cloud layers (actual cloud silhouettes, but pixely) =====
+   We tile a few “cloud sprites” made from small rectangles using linear-gradients.
+   Then we drift them via background-position animation.
+*/
+.cloudLayer{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.9;
+  z-index:0;
+}
+
+/* Far clouds (smaller, slower) */
+.cloudsFar{
+  opacity:.55;
+  filter: drop-shadow(0 10px 0 rgba(255,255,255,.10));
+  background:
+    /* cloud sprite 1 */
+    linear-gradient(#fff 0 0) 6vw 10vh/ 120px 26px no-repeat,
+    linear-gradient(#fff 0 0) 8vw 8vh/ 70px 22px no-repeat,
+    linear-gradient(#fff 0 0) 12vw 7vh/ 44px 18px no-repeat,
+    linear-gradient(#fff 0 0) 15vw 9vh/ 52px 18px no-repeat,
+
+    /* cloud sprite 2 */
+    linear-gradient(#fff 0 0) 46vw 14vh/ 150px 30px no-repeat,
+    linear-gradient(#fff 0 0) 50vw 12vh/ 88px 22px no-repeat,
+    linear-gradient(#fff 0 0) 56vw 11vh/ 56px 18px no-repeat,
+    linear-gradient(#fff 0 0) 59vw 13vh/ 66px 18px no-repeat,
+
+    /* cloud sprite 3 */
+    linear-gradient(#fff 0 0) 74vw 9vh/ 130px 28px no-repeat,
+    linear-gradient(#fff 0 0) 78vw 7vh/ 76px 22px no-repeat,
+    linear-gradient(#fff 0 0) 83vw 6vh/ 50px 18px no-repeat,
+    linear-gradient(#fff 0 0) 86vw 8vh/ 62px 18px no-repeat,
+
+    /* more sprites lower */
+    linear-gradient(#fff 0 0) 18vw 24vh/ 160px 32px no-repeat,
+    linear-gradient(#fff 0 0) 23vw 22vh/ 96px 22px no-repeat,
+    linear-gradient(#fff 0 0) 30vw 21vh/ 60px 18px no-repeat,
+    linear-gradient(#fff 0 0) 33vw 23vh/ 72px 18px no-repeat,
+
+    linear-gradient(#fff 0 0) 62vw 26vh/ 170px 34px no-repeat,
+    linear-gradient(#fff 0 0) 67vw 24vh/ 108px 22px no-repeat,
+    linear-gradient(#fff 0 0) 74vw 23vh/ 64px 18px no-repeat,
+    linear-gradient(#fff 0 0) 77vw 25vh/ 74px 18px no-repeat;
+
+  /* pixelate the edges by rendering crisp */
+  image-rendering: pixelated;
+  animation: driftFar 40s linear infinite;
+}
+
+/* Near clouds (bigger, faster, slightly lower) */
+.cloudsNear{
+  opacity:.42;
+  filter: drop-shadow(0 14px 0 rgba(0,0,0,.06));
+  background:
+    /* big sprite 1 */
+    linear-gradient(#fff 0 0) 10vw 34vh/ 220px 38px no-repeat,
+    linear-gradient(#fff 0 0) 16vw 31vh/ 120px 26px no-repeat,
+    linear-gradient(#fff 0 0) 26vw 30vh/ 78px 20px no-repeat,
+    linear-gradient(#fff 0 0) 30vw 32vh/ 96px 20px no-repeat,
+
+    /* big sprite 2 */
+    linear-gradient(#fff 0 0) 48vw 38vh/ 240px 40px no-repeat,
+    linear-gradient(#fff 0 0) 56vw 35vh/ 130px 26px no-repeat,
+    linear-gradient(#fff 0 0) 67vw 34vh/ 84px 20px no-repeat,
+    linear-gradient(#fff 0 0) 71vw 36vh/ 98px 20px no-repeat,
+
+    /* big sprite 3 */
+    linear-gradient(#fff 0 0) 72vw 52vh/ 260px 42px no-repeat,
+    linear-gradient(#fff 0 0) 82vw 49vh/ 136px 26px no-repeat,
+    linear-gradient(#fff 0 0) 92vw 48vh/ 90px 20px no-repeat,
+    linear-gradient(#fff 0 0) 96vw 50vh/ 104px 20px no-repeat;
+
+  image-rendering: pixelated;
+  animation: driftNear 26s linear infinite;
+}
+
+@keyframes driftFar{
+  0%   { transform: translateX(-40px); }
+  100% { transform: translateX(40px); }
+}
+@keyframes driftNear{
+  0%   { transform: translateX(60px); }
+  100% { transform: translateX(-60px); }
+}
+
+/* ===== Game UI ===== */
+.game{
+  width:min(760px, 94vw);
+  border:4px solid var(--border);
+  border-radius:18px;
+  background: rgba(10,10,20,.30);
+  box-shadow: 0 18px 60px rgba(0,0,0,.35);
+  padding:14px;
+  backdrop-filter: blur(2px);
+  position:relative;
+  z-index:2; /* above clouds */
+}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 12px;
+  border:2px solid rgba(255,255,255,.18);
+  border-radius:14px;
+  background: rgba(0,0,0,.22);
+  align-items:center;
+}
+
+.badge{
+  padding:6px 10px;
+  border-radius:999px;
+  border:2px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.10);
+  font-size:.95rem;
+  white-space:nowrap;
+}
+
+.rainbow{
+  background: linear-gradient(90deg,#ff4d4d,#ffb84d,#fff04d,#4dff88,#4dd9ff,#7b6dff,#ff4df1);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  font-weight:900;
+  text-shadow: 0 0 14px rgba(255,255,255,.10);
+}
+
+.panel{
+  margin-top:12px;
+  border:4px solid var(--border);
+  border-radius:16px;
+  background: rgba(18,18,36,.90);
+  padding:14px;
+}
+
+.scene{ display:grid; gap:12px; }
+
+.pixelbox{
+  border:3px dashed rgba(255,255,255,.22);
+  border-radius:14px;
+  padding:14px;
+  min-height:140px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:44px;
+  background: rgba(255,255,255,.06);
+}
+
+.dialogue{
+  border:3px solid rgba(255,255,255,.18);
+  border-radius:14px;
+  padding:12px;
+  background: rgba(0,0,0,.22);
+  line-height:1.35;
+  font-size:1.08rem;
+}
+
+.controls{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+button{
+  border:3px solid rgba(255,255,255,.24);
+  background: rgba(255,255,255,.12);
+  color:white;
+  padding:10px 14px;
+  border-radius:999px;
+  cursor:pointer;
+  transition: transform .12s ease, background .12s ease;
+}
+button:hover{ background: rgba(255,255,255,.16); }
+button:active{ transform: scale(.99); }
+
+.primary{ background:#ff3b7a; border:none; }
+
+.btnRow{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-top:10px;
+  min-height:70px;
+  position:relative;
+}
+#noBtn{ position:relative; }
+
+.hint{ opacity:.92; font-size:.95rem; }
+
+/* ===== Bad breath popup + pixel-shake ===== */
+.sweep{
+  position:fixed;
+  inset:0;
+  display:none;
+  place-items:center;
+  background: radial-gradient(circle at center, rgba(0,0,0,.20), rgba(0,0,0,.75));
+  backdrop-filter: blur(2px);
+  z-index: 50;
+}
+.sweep.active{ display:grid; }
+
+.sweepText{
+  padding:18px 16px;
+  border:4px solid rgba(255,255,255,.18);
+  border-radius:18px;
+  background: rgba(0,0,0,.35);
+  text-align:center;
+  width:min(560px,92vw);
+  position:relative;
+}
+
+.big{ font-size:52px; margin:10px 0; }
+
+/* “pixelated” shake: steps() makes it feel choppy */
+.shakePixel{
+  animation: shake 0.55s steps(8, end) infinite;
+}
+@keyframes shake{
+  0%{ transform: translate(0,0); }
+  10%{ transform: translate(-6px, 2px); }
+  20%{ transform: translate(6px, -2px); }
+  30%{ transform: translate(-4px, -4px); }
+  40%{ transform: translate(5px, 3px); }
+  50%{ transform: translate(-6px, 1px); }
+  60%{ transform: translate(4px, -3px); }
+  70%{ transform: translate(-3px, 4px); }
+  80%{ transform: translate(3px, -4px); }
+  90%{ transform: translate(-2px, 2px); }
+  100%{ transform: translate(0,0); }
+}
+
+/* raining skulls during sweep */
+.skull{
+  position:fixed;
+  top:-40px;
+  font-size:18px;
+  opacity:0;
+  animation: fall 1.25s linear forwards;
+  z-index: 60;
+  pointer-events:none;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,.45));
+}
+@keyframes fall{
+  0%{ opacity:0; transform: translateY(-10px); }
+  10%{ opacity:1; }
+  100%{ opacity:0; transform: translateY(110vh); }
+}
+</style>
+</head>
+
+<body>
+  <!-- pixel clouds -->
+  <div class="cloudLayer cloudsFar"></div>
+  <div class="cloudLayer cloudsNear"></div>
+
+  <div class="game" id="game">
+    <div class="topbar">
+      <div class="badge"><span class="rainbow">lamb clop the stinky mcstinkstink</span></div>
+      <div class="badge" id="level">LEVEL 1/3</div>
+    </div>
+
+    <div class="panel">
+      <div class="scene">
+        <div class="pixelbox" id="art">🐈🫧</div>
+
+        <div class="dialogue" id="text">
+          <span class="rainbow">hi faggle,</span> i have a very important question to ask you but first...
+          <br><br>
+          we need to wash lamb chop and make her not stinky..
+        </div>
+
+        <div class="controls">
+          <div class="hint" id="hint">almost there...</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="backBtn">back</button>
+            <button class="primary" id="nextBtn">next</button>
+          </div>
+        </div>
+
+        <div id="final" style="display:none;">
+          <div class="dialogue" style="text-align:center;">
+            <div class="rainbow" style="font-size:1.3rem;">WILL YOU BE MY VALENTINES? ✂️</div>
+            <div class="btnRow">
+              <button class="primary" id="yesBtn">YES!!!</button>
+              <button id="noBtn">no</button>
+            </div>
+            <div class="hint" id="finalHint">hehe try saying no!!!!!!</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="sweep" id="sweep">
+    <div class="sweepText" id="sweepBox">
+      <div class="big">💨😵‍💫🦷</div>
+      as you’re trying to wash lamb chop, she opens her mouth…
+      <br><br>
+      <span class="rainbow">WE GET SWEPT AWAY BY HER BAD BREATH</span>
+    </div>
+  </div>
+
+<script>
+const game = document.getElementById("game");
+const level = document.getElementById("level");
+const art = document.getElementById("art");
+const text = document.getElementById("text");
+const hint = document.getElementById("hint");
+const final = document.getElementById("final");
+const sweep = document.getElementById("sweep");
+const sweepBox = document.getElementById("sweepBox");
+
+const nextBtn = document.getElementById("nextBtn");
+const backBtn = document.getElementById("backBtn");
+const yesBtn = document.getElementById("yesBtn");
+const noBtn = document.getElementById("noBtn");
+
+let step = 0;
+let skullRainTimer = null;
+
+const steps = [
+  {
+    lvl:"LEVEL 1/3",
+    art:"🐈🫧",
+    txt:`<span class="rainbow">hi faggle,</span> i have a very important question to ask you but first...
+    <br><br>
+    we need to wash lamb chop and make her not stinky..`,
+    hint:"keep going..."
+  },
+  {
+    lvl:"LEVEL 2/3",
+    art:"🚿🐈💦",
+    txt:`okay. we're in the bathroom. lamb chop is already side-eyeing us. you wash her off. i’m holding her. she thinks she’s dying in a monsoon.`,
+    hint:"keep going..."
+  },
+  {
+    lvl:"LEVEL 3/3",
+    art:"😼🫧🧼",
+    txt:`we attempt the wash.
+    <br><br>
+    lamb chop is <span class="rainbow">not</span> cooperating.
+    <br>
+    she stares into our souls like a victim of war atrocities.`,
+    hint:"keep going..."
+  }
+];
+
+function render(){
+  const cur = steps[step];
+  level.textContent = cur.lvl;
+  art.textContent = cur.art;
+  text.innerHTML = cur.txt;
+  hint.textContent = cur.hint;
+  final.style.display = "none";
+  backBtn.style.visibility = step === 0 ? "hidden" : "visible";
+}
+
+function skullRainStart(){
+  skullRainTimer = setInterval(()=>{
+    const k = document.createElement("div");
+    k.className = "skull";
+    k.textContent = "💀";
+    k.style.left = (Math.random()*100) + "vw";
+    k.style.fontSize = (14 + Math.random()*18) + "px";
+    k.style.animationDuration = (0.9 + Math.random()*0.9) + "s";
+    document.body.appendChild(k);
+    setTimeout(()=>k.remove(), 1700);
+  }, 90);
+}
+function skullRainStop(){
+  clearInterval(skullRainTimer);
+  skullRainTimer = null;
+}
+
+function showSweepThenFinal(){
+  // start popup
+  sweep.classList.add("active");
+  // start pixel-shake on both the popup and the game behind it
+  sweepBox.classList.add("shakePixel");
+  game.classList.add("shakePixel");
+  skullRainStart();
+
+  // linger longer
+  setTimeout(()=>{
+    sweep.classList.remove("active");
+    sweepBox.classList.remove("shakePixel");
+    game.classList.remove("shakePixel");
+    skullRainStop();
+
+    final.style.display="block";
+    level.textContent="FINAL LEVEL";
+    art.textContent="💨😵‍💫🐈";
+    text.innerHTML=`she opens her mouth and it’s so over…
+      <br><br>
+      <span class="rainbow">WE GET SWEPT AWAY BY HER BAD BREATH</span>`;
+    hint.textContent="keep going...";
+  }, 2500);
+}
+
+nextBtn.addEventListener("click", ()=>{
+  if(step < steps.length - 1){
+    step++;
+    render();
+  } else {
+    showSweepThenFinal();
+  }
+});
+
+backBtn.addEventListener("click", ()=>{
+  if(step > 0){
+    step--;
+    render();
+  }
+});
+
+// NO runs away
+function moveNo(){
+  const maxX = 220, maxY = 90;
+  const x = (Math.random()*maxX*2) - maxX;
+  const y = (Math.random()*maxY*2) - maxY;
+  noBtn.style.transform = `translate(${x}px, ${y}px)`;
+}
+noBtn.addEventListener("mouseenter", moveNo);
+noBtn.addEventListener("click", moveNo);
+
+// YES wins
+yesBtn.addEventListener("click", ()=>{
+  level.textContent="ACHIEVEMENT UNLOCKED";
+  art.textContent="🏆🌈";
+  text.innerHTML=`<span class="rainbow" style="font-weight:900;">i knew you would say yes jordan mcfarty fart gingrich</span>`;
+  hint.textContent="love you, thank you for playing <3";
+  final.style.display="none";
+});
+
+render();
+</script>
+</body>
+</html>
+
+
